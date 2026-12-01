@@ -137,6 +137,7 @@ export function DataPage({
         helpSectionId={`data-${tab}`}
         className="gap-2 xl:gap-3"
         shrinkContent
+        stackOnNarrow
         actions={
           <DataHeaderActions
             onVariablesTab={onVariablesTab}
@@ -147,6 +148,8 @@ export function DataPage({
             canRemoveTable={!!data && data.tables.length > 0}
             tablesLoaded={!!data}
             tablesDirty={dataDirty}
+            applying={tables.applying}
+            awaitingApply={tables.awaitingApply}
             dirty={dirty}
             saving={saving}
             invalidCells={invalidCells}
@@ -164,7 +167,7 @@ export function DataPage({
           className="min-w-24 max-w-36 lg:max-w-48"
         />
         <Tabs
-          className="shrink-0 max-lg:[&>button]:px-2"
+          className="shrink-0 max-2xl:[&>button]:px-2"
           aria-label="Разделы данных проекта"
           value={tab}
           onValueChange={setTab}

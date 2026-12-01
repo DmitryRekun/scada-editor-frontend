@@ -26,6 +26,7 @@ export function PageHeader({
   helpSectionId,
   alwaysShowTitle = false,
   shrinkContent = false,
+  stackOnNarrow = false,
   className,
   children,
 }: {
@@ -39,17 +40,26 @@ export function PageHeader({
   helpSectionId?: string;
   alwaysShowTitle?: boolean;
   shrinkContent?: boolean;
+  /** На узком экране отдаёт вкладкам всю первую строку. */
+  stackOnNarrow?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
   const hiddenOnSmall = !alwaysShowTitle && 'max-xl:hidden';
 
   return (
-    <div className="flex h-(--page-header-h) shrink-0 items-center gap-3 border-b bg-card px-4">
+    <div
+      className={cn(
+        'flex h-(--page-header-h) shrink-0 items-center gap-3 border-b bg-card px-4',
+        stackOnNarrow &&
+          'max-lg:grid max-lg:h-auto max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-y-0 max-lg:pb-1',
+      )}
+    >
       <div
         className={cn(
           'flex h-full min-w-0 flex-1 items-center gap-3 overflow-x-auto whitespace-nowrap',
           !shrinkContent && '[&>*]:shrink-0',
+          stackOnNarrow && 'max-lg:col-span-2 max-lg:h-(--page-header-h)',
           className,
         )}
       >
@@ -83,7 +93,14 @@ export function PageHeader({
         {children}
       </div>
       {actions && (
-        <div className="flex shrink-0 items-center gap-3 whitespace-nowrap">{actions}</div>
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-3 whitespace-nowrap',
+            stackOnNarrow && 'max-lg:min-w-0 max-lg:overflow-x-auto',
+          )}
+        >
+          {actions}
+        </div>
       )}
       {help && helpSectionId && <PageHelp help={help} sectionId={helpSectionId} />}
     </div>
