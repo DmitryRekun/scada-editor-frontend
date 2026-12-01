@@ -20,9 +20,28 @@ export type ConflictColumns = {
   base: ConflictLine[];
   yours: ConflictLine[];
   theirs: ConflictLine[];
+  summary?: string;
 };
 
 const MAX_TEXT = 60;
+const IMAGE_PREFIX = 'image.';
+const propertyKey = (key: string) =>
+  key.startsWith(IMAGE_PREFIX) ? key.slice(IMAGE_PREFIX.length) : key;
+
+/**
+ * Структурные ключи, которые не должны попадать в окно конфликта.
+ * Соответствует STRUCTURAL_KEYS в transformElements.ts.
+ */
+const STRUCTURAL_KEYS = new Set([
+  'composition',
+  'isComponent',
+  'zIndex',
+  'monitorMenu',
+  'trend',
+  'monitorView',
+  'canvas',
+  'optionsWindow',
+]);
 
 /** Геометрия правится в блоке «Геометрия», а не схемами полей — подписи здесь. */
 const GEOMETRY_LABELS: Record<string, string> = {
@@ -73,7 +92,7 @@ const fieldLine = (key: string, value: unknown): ConflictLine => {
   // Старый или неполный ответ может содержать неразбираемое изображение состояния.
   if (key === 'image')
     return { text: `Вид элемента: ${value === undefined ? '—' : 'данные недоступны'}` };
-  const label = labelOf(key.startsWith('image.') ? key.slice('image.'.length) : key);
+  const label = labelOf(propertyKey(key));
   if (value !== null && typeof value === 'object') {
     const short = Array.isArray(value) ? `${value.length} шт.` : '{…}';
     return { text: `${label}: ${short}`, title: JSON.stringify(value) };
@@ -139,9 +158,9 @@ const flattenImage = (object: Record<string, unknown>, isCircle: boolean): Map<s
       const position =
         radius !== undefined && (key === 'x' || key === 'y') ? numeric(value) : undefined;
       if (position !== undefined && radius !== undefined) {
-        fields.set(`image.c${key}`, position + radius);
+        fields.set(`${IMAGE_PREFIX}c${key}`, position + radius);
       } else {
-        fields.set(`image.${key}`, value);
+        fields.set(`${IMAGE_PREFIX}${key}`, value);
       }
     }
   }
@@ -179,7 +198,18 @@ export function conflictColumns(
   const differing = keys.filter((key) =>
     fields.some((o) => !isEqual(o?.get(key), fields[0]?.get(key))),
   );
+  const visible = differing.filter((key) => !STRUCTURAL_KEYS.has(propertyKey(key)));
+  if (!visible.length && differing.length) {
+    return {
+      base: [],
+      yours: [],
+      theirs: [],
+      summary: differing.every((key) => propertyKey(key) === 'zIndex')
+        ? 'Изменён порядок слоёв'
+        : 'Изменилась структура элемента',
+    };
+  }
   const column = (o: Map<string, unknown> | undefined): ConflictLine[] =>
-    o ? differing.map((key) => fieldLine(key, o.get(key))) : [];
+    o ? visible.map((key) => fieldLine(key, o.get(key))) : [];
   return { base: column(fields[0]), yours: column(fields[1]), theirs: column(fields[2]) };
 }
